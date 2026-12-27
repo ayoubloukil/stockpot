@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String             @id @default(cuid())
+  email         String             @unique
+  passwordHash  String
+  name          String
+  dietaryPrefs  Json               @default("[]")
+  createdAt     DateTime           @default(now())
+  pantryItems   PantryItem[]
+  recipes       Recipe[]
+  shoppingItems ShoppingListItem[]
+}
+
+model PantryItem {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  quantity  Float
+  unit      String
+  category  String
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([userId, expiresAt])
+}
+
+model Recipe {
+  id              String             @id @default(cuid())
+  userId          String
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  description     String
+  instructions    Json
+  ingredients     Json
+  macros          Json
+  prepTimeMinutes Int
+  isSaved         Boolean            @default(false)
+  createdAt       DateTime           @default(now())
+  shoppingItems   ShoppingListItem[]
+
+  @@index([userId])
+  @@index([userId, isSaved])
+}
+
+model ShoppingListItem {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  quantity       Float
+  unit           String
+  checked        Boolean  @default(false)
+  sourceRecipeId String?
+  sourceRecipe   Recipe?  @relation(fields: [sourceRecipeId], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
+
+  @@index([userId])
+  @@index([userId, checked])
+}
